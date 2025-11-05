@@ -1,0 +1,51 @@
+# Simple COVID-19 Web Scraping Program
+# ------------------------------------
+# Install before running:
+# pip install requests beautifulsoup4 lxml pandas
+
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+
+# Step 1: Target website
+url = "https://www.worldometers.info/coronavirus/"
+
+# Step 2: Get webpage content
+response = requests.get(url)
+response.raise_for_status()  # check for any error
+html = response.text
+
+# Step 3: Parse HTML using BeautifulSoup
+soup = BeautifulSoup(html, "lxml")
+
+# Step 4: Find the main COVID-19 data table
+table = soup.find("table", id="main_table_countries_today")
+
+# Step 5: Get table headers
+headers = [th.text.strip() for th in table.find_all("th")]
+
+# Step 6: Get all rows (country-wise data)
+rows = []
+for tr in table.find_all("tr")[1:]:
+    cells = [td.text.strip() for td in tr.find_all("td")]
+    if len(cells) > 1:
+        rows.append(cells)
+
+# Step 7: Create DataFrame
+df = pd.DataFrame(rows, columns=headers)
+
+# Step 8: Keep only important columns
+df = df[["Country,Other", "TotalCases", "TotalDeaths", "TotalRecovered"]]
+
+# Step 9: Clean data (remove commas and convert to numbers)
+for col in ["TotalCases", "TotalDeaths", "TotalRecovered"]:
+    df[col] = df[col].str.replace(",", "")
+    df[col] = pd.to_numeric(df[col], errors="coerce")
+
+# Step 10: Remove empty rows and sort by total cases
+df.dropna(subset=["TotalCases"], inplace=True)
+df = df.sort_values(by="TotalCases", ascending=False)
+
+# Step 11: Show top 10 countries
+print("\nTop 10 Countries - COVID-19 Cases:\n")
+print(df.head(10).to_string(index=False))

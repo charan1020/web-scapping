@@ -1,0 +1,25 @@
+import requests
+from bs4 import BeautifulSoup
+
+# List of cities
+cities = ["Bangalore", "Hyderabad", "Chennai"]
+
+for city in cities:
+    # Step 1: Build the URL dynamically for each city
+    url = f"https://www.weather-forecast.com/locations/{city}/forecasts/latest"
+
+    # Step 2: Fetch page
+    response = requests.get(url)
+
+    # Step 3: Parse HTML
+    soup = BeautifulSoup(response.text, "html.parser")
+
+    # Step 4: Extract weather summary
+    weather = soup.find("span", class_="phrase")
+
+    # Step 5: Print result
+    print(f"\nWeather forecast for {city}:")
+    if weather:
+        print(weather.text)
+    else:
+        print("Weather data not found.")

@@ -1,0 +1,52 @@
+# Libraries required:
+# pip install requests beautifulsoup4 lxml pandas matplotlib
+
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+import matplotlib.pyplot as plt
+
+url = "https://www.weather-forecast.com/locations/Bangalore/forecasts/latest"
+
+# Step 1: Fetch HTML
+response = requests.get(url, headers={"User-Agent": "Mozilla/5.0"})
+response.raise_for_status()
+soup = BeautifulSoup(response.text, "lxml")
+
+# Step 2: Find all tables
+tables = soup.find_all("table")
+print(f"🧭 Found {len(tables)} tables on the page.")
+
+if not tables:
+    print("❌ No table found — data may be loaded dynamically.")
+else:
+    table = tables[0]  # you can change index if needed
+
+    # Extract rows
+    rows = []
+    for tr in table.find_all("tr"):
+        cells = [td.get_text(strip=True) for td in tr.find_all(["th", "td"])]
+        if cells:
+            rows.append(cells)
+
+    # Print a preview of extracted structure
+    print(f"📋 Total rows extracted: {len(rows)}")
+    for i, r in enumerate(rows[:3]):
+        print(f"Row {i}: {r}")
+
+    # Normalize uneven rows
+    max_len = max(len(r) for r in rows)
+    for r in rows:
+        while len(r) < max_len:
+            r.append("")
+
+    # Use first row as header (if it looks like one)
+    headers = rows[0]
+    df = pd.DataFrame(rows[1:], columns=headers)
+
+    # Save to CSV
+    df.to_csv("bangalore_weather.csv", index=False, encoding="utf-8")
+    print("✅ Saved as 'bangalore_weather.csv'")
+
+    # Show top rows
+    print(df.head(10))
